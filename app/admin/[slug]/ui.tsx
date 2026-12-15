@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/app/components/ui/Button";
 import { closeEvent } from "./actions";
 
 export default function CloseButton({ slug, adminKey, isOpen }: { slug: string; adminKey: string; isOpen: boolean }) {
@@ -11,7 +12,8 @@ export default function CloseButton({ slug, adminKey, isOpen }: { slug: string; 
   if (!isOpen) return null;
 
   return (
-    <button
+    <Button
+      variant="danger"
       onClick={() => {
         startTransition(async () => {
           await closeEvent(slug, adminKey);
@@ -19,9 +21,8 @@ export default function CloseButton({ slug, adminKey, isOpen }: { slug: string; 
         });
       }}
       disabled={isPending}
-      style={{ padding: "8px 12px" }}
     >
-      {isPending ? "Closing..." : "Close submissions"}
-    </button>
+      {isPending ? "Closing…" : "Close submissions"}
+    </Button>
   );
 }

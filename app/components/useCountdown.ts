@@ -13,23 +13,25 @@ export function useCountdown(opts: {
 
   const totalMs = opts.totalMs ?? null;
 
-  // SSR: window is undefined => null => placeholder
-  // Client: window exists => initialize immediately to Date.now() WITHOUT useEffect
-  const [nowMs, setNowMs] = useState<number | null>(() => {
-    return typeof window === "undefined" ? null : Date.now();
-  });
+  // Start empty on the server AND on the client's first render, so hydration sees the
+  // same HTML; the real time is set right after mount. (Reading Date.now() during the
+  // first client render made it differ from the server HTML: a hydration error.)
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
-
-    const t = setInterval(() => {
+    const tick = () => {
       if (mountedRef.current) setNowMs(Date.now());
-    }, 1000);
+    };
+
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
 
     return () => {
       mountedRef.current = false;
+      clearTimeout(first);
       clearInterval(t);
     };
   }, []);

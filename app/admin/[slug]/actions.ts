@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { adminKeyMatches } from "@/lib/adminKey";
 import { isAcceptingSubmissions } from "@/lib/eventStatus";
+import { groupSubmissions } from "@/lib/groupSubmissions";
 
 export async function getAdminData(slug: string, adminKey: string) {
   if (!adminKey) throw new Error("Missing admin key");
@@ -28,41 +28,13 @@ export async function getAdminData(slug: string, adminKey: string) {
 
   if (e2) throw new Error(e2.message);
 
-  // Group by normalized baby name
-  const grouped = new Map<string, any>();
-
-  for (const r of rows || []) {
-    const key = r.baby_name_norm;
-    const g =
-      grouped.get(key) || {
-        baby_name: r.baby_name,
-        baby_name_norm: key,
-        count: 0,
-        genders: new Set<string>(),
-        guests: new Set<string>(),
-      };
-
-    g.count += 1;
-    if (r.gender) g.genders.add(r.gender);
-    g.guests.add(r.guest_name);
-
-    grouped.set(key, g);
-  }
-
   return {
     title: event.title,
     is_open: isAcceptingSubmissions(event),
     close_at: event.close_at,
     close_minutes: event.close_minutes,
     closed_at: event.closed_at,
-    items: Array.from(grouped.values()).map((g) => ({
-      ...g,
-      genders: Array.from(g.genders as Set<string>),
-      guests: Array.from(g.guests as Set<string>),
-    })).sort((a, b) => {
-      if (b.count !== a.count) return b.count - a.count; // most repeated first
-      return String(a.baby_name).localeCompare(String(b.baby_name)); // alphabetical tie-break
-    }),
+    items: groupSubmissions(rows || []),
     totalSubmissions: rows?.length ?? 0,
   };
 }

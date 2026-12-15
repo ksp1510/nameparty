@@ -6,14 +6,19 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { hashAdminKey, secretEquals } from "@/lib/adminKey";
 import { randomSlug } from "@/lib/slug";
 
+/** Back to the form with a message the page shows (instead of an error page). */
+function backWithError(message: string, title: string): never {
+  redirect(`/create?error=${encodeURIComponent(message)}&title=${encodeURIComponent(title)}`);
+}
+
 export async function createEvent(formData: FormData): Promise<void> {
   const password = String(formData.get("password") || "");
+  const title = String(formData.get("title") || "").trim();
   if (!process.env.CREATE_EVENT_PASSWORD || !secretEquals(password, process.env.CREATE_EVENT_PASSWORD)) {
-    throw new Error("Invalid create password.");
+    backWithError("That create password is wrong.", title);
   }
 
-  const title = String(formData.get("title") || "").trim();
-  if (title.length < 3) throw new Error("Title must be at least 3 characters.");
+  if (title.length < 3) backWithError("The title needs at least 3 characters.", title);
 
   const slug = randomSlug(8);
   const adminKey = crypto.randomBytes(24).toString("base64url");
@@ -23,7 +28,7 @@ export async function createEvent(formData: FormData): Promise<void> {
   const closeMinutes = closeMinutesRaw ? Number(closeMinutesRaw) : null;
 
   if (closeMinutes !== null && (!Number.isFinite(closeMinutes) || closeMinutes < 1 || closeMinutes > 1440)) {
-    throw new Error("Close minutes must be between 1 and 1440.");
+    backWithError("Auto-close must be between 1 and 1440 minutes.", title);
   }
 
   const close_at = closeMinutes ? new Date(Date.now() + closeMinutes * 60_000).toISOString() : null;
