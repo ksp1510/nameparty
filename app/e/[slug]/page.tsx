@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import GuestForm from "./ui";
 import CountdownProgress from "@/app/components/CountdownProgress";
+import { isAcceptingSubmissions } from "@/lib/eventStatus";
 
 export default async function GuestPage({
   params,
@@ -23,6 +24,8 @@ export default async function GuestPage({
     );
   }
 
+  const isOpen = isAcceptingSubmissions(event);
+
   return (
     <main className="mx-auto max-w-2xl p-6 space-y-4">
       <div>
@@ -32,7 +35,7 @@ export default async function GuestPage({
         </p>
       </div>
 
-      {event.close_at && event.is_open && (
+      {event.close_at && isOpen && (
         <CountdownProgress
           label="Submissions closing in"
           closeAtIso={event.close_at}
@@ -40,7 +43,7 @@ export default async function GuestPage({
         />
       )}
 
-      {!event.is_open ? (
+      {!isOpen ? (
         <div className="rounded-2xl border border-danger/30 bg-danger-soft p-4">
           <div className="font-semibold text-danger">Submissions are closed.</div>
           <div className="mt-1 text-sm text-muted">
@@ -51,7 +54,7 @@ export default async function GuestPage({
         <div className="rounded-2xl border border-black/10 bg-card p-5 shadow-soft">
           <GuestForm
             slug={slug}
-            isOpen={event.is_open}
+            isOpen={isOpen}
             closeAtIso={event.close_at}
             closeMinutes={event.close_minutes}
           />

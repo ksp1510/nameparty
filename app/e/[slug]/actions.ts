@@ -2,6 +2,7 @@
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizeBabyName, normalizeGuestName } from "@/lib/normalize";
+import { isAcceptingSubmissions } from "@/lib/eventStatus";
 
 const allowedGenders = new Set(["neutral", "boy", "girl", "prefer_not"]);
 
@@ -29,15 +30,14 @@ export async function submitName(slug: string, formData: FormData): Promise<void
 
   if (e1 || !event) throw new Error("Event not found.");
 
-  const now = Date.now();
-  const closeAtMs = event.close_at ? new Date(event.close_at).getTime() : null;
-
-  if (closeAtMs !== null && now >= closeAtMs) {
-    await supabaseAdmin
-      .from("events")
-      .update({ is_open: false, closed_at: new Date().toISOString() })
-      .eq("id", event.id);
-
+  if (!isAcceptingSubmissions(event)) {
+    // The timer ran out but nobody has closed the event yet: record it as closed.
+    if (event.is_open) {
+      await supabaseAdmin
+        .from("events")
+        .update({ is_open: false, closed_at: new Date().toISOString() })
+        .eq("id", event.id);
+    }
     throw new Error("Submissions are closed.");
   }
   const { error: e2 } = await supabaseAdmin.from("submissions").insert({

@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NameParty
 
-## Getting Started
+Collect baby name suggestions at a shower or party. A host creates an event and gets two links: a **guest link** to share (or show as a QR code), where guests suggest names, and a private **admin link** that shows every suggestion grouped by name, most popular first.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Password-protected event creation, so only you can create events
+- Optional auto-close timer (1–1440 minutes) with a live countdown for guests and host
+- Host can close submissions early; closed events reject new names on the server too
+- Duplicate names are grouped case- and space-insensitively, with the guests who suggested them and any gender tags
+- QR code for the guest link
+- The admin key is stored only as a SHA-256 hash and compared in constant time
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Next.js 16 (App Router, server actions) · React 19 · Tailwind CSS 4 · Supabase (Postgres) · Vitest
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Set up
 
-## Learn More
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
+2. Copy `.env.example` to `.env.local` and fill it in:
 
-To learn more about Next.js, take a look at the following resources:
+   | Variable | What it is |
+   | --- | --- |
+   | `SUPABASE_URL` | Project URL (Settings → API) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key, used only on the server |
+   | `CREATE_EVENT_PASSWORD` | Password needed to create an event |
+   | `NEXT_PUBLIC_SITE_URL` | Base URL for the generated links, e.g. `https://nameparty.example.com` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Install and run:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm install
+   npm run dev      # http://localhost:3000
+   ```
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Pages
+
+| Path | Who | What |
+| --- | --- | --- |
+| `/create` | Host | Create an event (needs `CREATE_EVENT_PASSWORD`) |
+| `/create/success` | Host | Guest link, admin link and QR code |
+| `/e/{slug}` | Guests | Suggest a name |
+| `/admin/{slug}?key=…` | Host | Results, countdown, close submissions |
