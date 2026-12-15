@@ -2,6 +2,7 @@
 import { getAdminData } from "./actions";
 import CountdownProgress from "@/app/components/CountdownProgress";
 import AutoRefreshOnExpire from "@/app/components/AutoRefreshOnExpire";
+import CloseButton from "./ui";
 
 
 export default async function AdminPage({
@@ -30,8 +31,11 @@ export default async function AdminPage({
     <main style={{ padding: 24, fontFamily: "system-ui", maxWidth: 900 }}>
       <h1>{data.title}</h1>
       <p style={{ opacity: 0.7 }}>
-        Total submissions: {data.totalSubmissions}
+        Total submissions: {data.totalSubmissions} ·{" "}
+        {data.is_open ? "Submissions are open" : "Submissions are closed"}
       </p>
+
+      <CloseButton slug={slug} adminKey={key || ""} isOpen={data.is_open} />
 
       {data.close_at && data.is_open && (
         <div className="mt-4 space-y-2">
@@ -44,6 +48,10 @@ export default async function AdminPage({
         </div>
         )}
 
+
+      {data.items.length === 0 && (
+        <p style={{ marginTop: 20, opacity: 0.7 }}>No names yet. Share the guest link to start collecting.</p>
+      )}
 
       <table
         style={{
@@ -65,8 +73,8 @@ export default async function AdminPage({
             <tr key={row.baby_name_norm ?? row.baby_name} style={{ borderTop: "1px solid #333" }}>
               <td>{row.baby_name}</td>
               <td>{row.count}</td>
-              <td>{Array.from(row.genders).join(", ") || "—"}</td>
-              <td>{Array.from(row.guests).join(", ")}</td>
+              <td>{row.genders.join(", ") || "—"}</td>
+              <td>{row.guests.join(", ")}</td>
             </tr>
           ))}
         </tbody>

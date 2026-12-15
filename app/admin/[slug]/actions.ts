@@ -1,12 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import crypto from "crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-
-function hashAdminKey(key: string) {
-  return crypto.createHash("sha256").update(key).digest("hex");
-}
+import { adminKeyMatches } from "@/lib/adminKey";
+import { isAcceptingSubmissions } from "@/lib/eventStatus";
 
 export async function getAdminData(slug: string, adminKey: string) {
   if (!adminKey) throw new Error("Missing admin key");
@@ -19,7 +16,7 @@ export async function getAdminData(slug: string, adminKey: string) {
 
   if (e1 || !event) throw new Error("Event not found");
 
-  if (hashAdminKey(adminKey) !== event.admin_key_hash) {
+  if (!adminKeyMatches(adminKey, event.admin_key_hash)) {
     throw new Error("Invalid admin key");
   }
 
@@ -54,11 +51,15 @@ export async function getAdminData(slug: string, adminKey: string) {
 
   return {
     title: event.title,
-    is_open: event.is_open,
+    is_open: isAcceptingSubmissions(event),
     close_at: event.close_at,
     close_minutes: event.close_minutes,
     closed_at: event.closed_at,
-    items: Array.from(grouped.values()).sort((a, b) => {
+    items: Array.from(grouped.values()).map((g) => ({
+      ...g,
+      genders: Array.from(g.genders as Set<string>),
+      guests: Array.from(g.guests as Set<string>),
+    })).sort((a, b) => {
       if (b.count !== a.count) return b.count - a.count; // most repeated first
       return String(a.baby_name).localeCompare(String(b.baby_name)); // alphabetical tie-break
     }),
@@ -76,7 +77,7 @@ export async function closeEvent(slug: string, adminKey: string): Promise<void> 
     .single();
 
   if (error || !event) throw new Error("Event not found.");
-  if (hashAdminKey(adminKey) !== event.admin_key_hash) throw new Error("Invalid admin key.");
+  if (!adminKeyMatches(adminKey, event.admin_key_hash)) throw new Error("Invalid admin key.");
 
   if (!event.is_open) return;
 
